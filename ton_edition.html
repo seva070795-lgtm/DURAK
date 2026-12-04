@@ -1,0 +1,1162 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Дурак Онлайн: TON Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b12;
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+    }
+
+    /* Сукно стола */
+    .table-felt {
+      background: radial-gradient(circle at 50% 45%, #0f4c3a 0%, #093025 55%, #051b15 100%);
+      box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Карта */
+    .playing-card {
+      width: 62px;
+      height: 90px;
+      border-radius: 8px;
+      background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(148, 163, 184, 0.4);
+      transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.18s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 4px 5px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    @media (min-width: 640px) {
+      .playing-card {
+        width: 72px;
+        height: 104px;
+        padding: 5px 7px;
+      }
+    }
+
+    .playing-card.selected {
+      transform: translateY(-14px) scale(1.05);
+      box-shadow: 0 12px 24px rgba(0, 152, 234, 0.55), 0 0 0 2.5px #0098EA;
+      z-index: 20;
+    }
+
+    .playing-card.playable:hover {
+      transform: translateY(-6px);
+    }
+
+    .card-back {
+      background: repeating-linear-gradient(
+        45deg,
+        #0f172a,
+        #0f172a 5px,
+        #1e293b 5px,
+        #1e293b 10px
+      );
+      border: 2px solid #38bdf8;
+    }
+
+    .suit-red { color: #dc2626; }
+    .suit-black { color: #0f172a; }
+
+    /* Скролл руки игрока */
+    .hand-scroll::-webkit-scrollbar {
+      height: 4px;
+    }
+    .hand-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+
+    .btn-press {
+      transition: transform 0.1s ease, opacity 0.15s ease;
+    }
+    .btn-press:active:not(:disabled) {
+      transform: scale(0.95);
+    }
+    .btn-press:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.85) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .anim-pop {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden">
+
+  <!-- ВЕРХНЯЯ ПАНЕЛЬ (HUD) -->
+  <header class="bg-slate-950/90 border-b border-slate-800/80 px-3 py-2 flex items-center justify-between z-30 shrink-0">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-full bg-[#0098EA] flex items-center justify-center shadow-lg shadow-[#0098EA]/30 font-black text-white text-sm">
+        💎
+      </div>
+      <div>
+        <div class="text-xs font-extrabold text-white leading-tight flex items-center gap-1.5">
+          ДУРАК <span class="text-[#0098EA]">TON</span>
+        </div>
+        <div id="hud-pot" class="text-[10px] text-amber-400 font-bold">Банк: 0.0 TON</div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Баланс TON -->
+      <div class="bg-slate-900 border border-slate-700/80 rounded-xl px-2.5 py-1 flex items-center gap-2">
+        <div class="text-right">
+          <div class="text-[9px] text-slate-400 uppercase font-semibold leading-none">Баланс</div>
+          <div id="hud-balance" class="text-xs font-extrabold text-white leading-tight">10.00 TON</div>
+        </div>
+        <button onclick="openDepositModal()" class="w-6 h-6 rounded-lg bg-[#0098EA]/20 hover:bg-[#0098EA]/40 border border-[#0098EA]/50 text-[#0098EA] font-bold text-sm flex items-center justify-center btn-press" title="Пополнить TON">
+          +
+        </button>
+      </div>
+
+      <button id="soundBtn" onclick="toggleSound()" class="w-8 h-8 rounded-xl bg-slate-900 border border-slate-700/80 flex items-center justify-center text-sm btn-press">
+        🔊
+      </button>
+      <button onclick="openLobby()" class="px-2.5 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 btn-press">
+        Меню
+      </button>
+    </div>
+  </header>
+
+  <!-- ИГРОВОЙ СТОЛ -->
+  <main class="flex-1 table-felt relative flex flex-col justify-between p-2 sm:p-4 overflow-hidden">
+
+    <!-- Верхний ряд: Соперники (до 5 ботов) -->
+    <div id="opponents-row" class="flex flex-wrap items-center justify-center gap-2 sm:gap-4 z-10 min-h-[64px]">
+      <!-- Генерируется через JS -->
+    </div>
+
+    <!-- Центр стола: Колода + Карты на столе -->
+    <div class="flex-1 flex items-center justify-center gap-3 sm:gap-6 my-2 relative">
+      
+      <!-- Колода и козырь -->
+      <div id="deck-area" class="flex flex-col items-center shrink-0">
+        <div class="relative w-[54px] h-[78px] sm:w-[64px] sm:h-[92px]">
+          <!-- Козырь под колодой -->
+          <div id="trump-card-el" class="absolute -right-4 top-2 rotate-90 scale-75 origin-center"></div>
+          <!-- Рубашка колоды -->
+          <div id="deck-pile" class="w-full h-full rounded-lg card-back shadow-xl flex items-center justify-center relative z-10">
+            <span id="deck-count" class="bg-slate-950/85 text-white text-xs font-extrabold px-2 py-0.5 rounded-full border border-sky-400/50">36</span>
+          </div>
+        </div>
+        <div id="trump-indicator" class="mt-2 text-[11px] font-bold text-slate-200 bg-slate-950/60 px-2.5 py-0.5 rounded-full border border-white/10">
+          Козырь: ♠
+        </div>
+      </div>
+
+      <!-- Поле боя (пары карт: атака + защита) -->
+      <div id="table-cards" class="flex flex-wrap items-center justify-center gap-2 sm:gap-3 max-w-md min-h-[110px] p-2 rounded-2xl bg-black/20 border border-white/10">
+        <div class="text-xs text-white/40 font-medium px-4 py-6 text-center">
+          Ожидание хода...
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Статус-бар и кнопки действий игрока -->
+    <div class="flex flex-col items-center gap-2 z-20">
+      <div id="turn-status" class="text-xs sm:text-sm font-bold px-4 py-1.5 rounded-full bg-slate-950/80 border border-white/15 text-cyan-300 shadow-lg text-center">
+        Ваш ход! Выберите карту
+      </div>
+
+      <div id="action-buttons" class="flex items-center gap-2.5">
+        <button id="btn-take" onclick="playerTake()" class="hidden px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-red-600/30 btn-press">
+          Беру карты
+        </button>
+        <button id="btn-pass" onclick="playerPass()" class="hidden px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-lg shadow-emerald-600/30 btn-press">
+          Бито / Пас
+        </button>
+      </div>
+    </div>
+
+    <!-- Рука игрока -->
+    <div class="mt-2 pt-2 pb-1 flex flex-col items-center z-20">
+      <div id="player-hand" class="hand-scroll flex items-center justify-start sm:justify-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full px-3 py-3 min-h-[118px]">
+        <!-- Карты игрока -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ЛОББИ (Настройка стола) -->
+  <div id="lobby-modal" class="fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-3xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-tr from-[#0098EA] to-cyan-400 flex items-center justify-center text-3xl shadow-lg shadow-[#0098EA]/30 mb-3">
+          🃏
+        </div>
+        <h1 class="text-xl font-black text-white">ДУРАК ОНЛАЙН</h1>
+        <p id="lobby-subtitle" class="text-xs text-slate-400 mt-1">Telegram TON Edition</p>
+      </div>
+
+      <!-- Режим игры -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Режим игры</label>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="mode-podkidnoy" onclick="selectGameMode('podkidnoy')" class="py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press">
+            Подкидной
+          </button>
+          <button id="mode-transfer" onclick="selectGameMode('transfer')" class="py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">
+            Переводной
+          </button>
+        </div>
+      </div>
+
+      <!-- Количество игроков -->
+      <div class="mb-4">
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Игроков за столом (2–6)</label>
+        <div class="grid grid-cols-5 gap-1.5" id="player-count-btns">
+          <button onclick="selectPlayerCount(2)" class="pc-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">2</button>
+          <button onclick="selectPlayerCount(3)" class="pc-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">3</button>
+          <button onclick="selectPlayerCount(4)" class="pc-btn py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press">4</button>
+          <button onclick="selectPlayerCount(5)" class="pc-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">5</button>
+          <button onclick="selectPlayerCount(6)" class="pc-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">6</button>
+        </div>
+      </div>
+
+      <!-- Ставка в TON -->
+      <div class="mb-5">
+        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-2">Ставка стола (TON)</label>
+        <div class="grid grid-cols-4 gap-1.5" id="bet-btns">
+          <button onclick="selectBet(0.5)" class="bet-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">0.5 💎</button>
+          <button onclick="selectBet(1)" class="bet-btn py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press">1 💎</button>
+          <button onclick="selectBet(2.5)" class="bet-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">2.5 💎</button>
+          <button onclick="selectBet(5)" class="bet-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press">5 💎</button>
+        </div>
+      </div>
+
+      <!-- Пригласить игроков по ссылке -->
+      <div class="mb-4 bg-slate-950/70 border border-slate-800 rounded-2xl p-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-bold text-slate-300 uppercase tracking-wider">Пригласить по ссылке</span>
+          <span id="room-code-badge" class="text-[10px] font-bold text-[#0098EA] bg-[#0098EA]/15 px-2 py-0.5 rounded-full">Стол #1024</span>
+        </div>
+        <div id="p2p-status" class="text-[11px] text-emerald-400 font-semibold mb-2">🟢 P2P-комната активна (ожидание игроков...)</div>
+        <div id="connected-players-list" class="flex flex-wrap gap-1 mb-2"></div>
+        <div class="flex items-center gap-1.5">
+          <input id="invite-link-input" type="text" readonly class="w-full bg-slate-900 border border-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-300 outline-none truncate" value="" />
+          <button id="copy-invite-btn" onclick="copyInviteLink()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-white shrink-0 btn-press">
+            Копировать
+          </button>
+        </div>
+        <button onclick="shareInviteInTelegram()" class="mt-2 w-full py-2 rounded-xl bg-[#0098EA]/20 hover:bg-[#0098EA]/30 border border-[#0098EA]/40 text-[#0098EA] text-xs font-bold btn-press">
+          ✈️ Отправить другу в Telegram
+        </button>
+      </div>
+
+      <div id="lobby-error" class="hidden text-xs text-red-400 font-semibold text-center mb-3">
+        Недостаточно TON на балансе! Пополните счёт.
+      </div>
+
+      <button id="start-match-btn" onclick="startMatch()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0098EA] to-cyan-500 hover:from-[#0088d1] hover:to-cyan-400 text-white font-extrabold text-sm shadow-lg shadow-[#0098EA]/30 btn-press">
+        Начать игру
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПОПОЛНЕНИЕ TON -->
+  <div id="deposit-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-[#0098EA]/40 rounded-3xl max-w-sm w-full p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-[#0098EA] flex items-center justify-center text-white font-bold">💎</div>
+          <div>
+            <h3 class="text-sm font-bold text-white">Пополнение TON</h3>
+            <p class="text-[11px] text-slate-400">Сеть: The Open Network (TON)</p>
+          </div>
+        </div>
+        <button onclick="closeDepositModal()" class="w-8 h-8 rounded-lg bg-slate-800 text-slate-400 hover:text-white font-bold">✕</button>
+      </div>
+
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 mb-4">
+        <div class="text-[11px] text-slate-400 mb-1">Тестовое пополнение баланса (TON)</div>
+        <div class="grid grid-cols-3 gap-2">
+          <button onclick="addTestTon(5)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-[#0098EA] border border-slate-700 btn-press">+5 TON</button>
+          <button onclick="addTestTon(10)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-[#0098EA] border border-slate-700 btn-press">+10 TON</button>
+          <button onclick="addTestTon(50)" class="py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-[#0098EA] border border-slate-700 btn-press">+50 TON</button>
+        </div>
+      </div>
+
+      <button onclick="closeDepositModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold btn-press">
+        Закрыть
+      </button>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: РЕЗУЛЬТАТ ИГРЫ -->
+  <div id="result-modal" class="fixed inset-0 bg-black/85 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
+      <div id="res-icon" class="text-5xl mb-3">🏆</div>
+      <h2 id="res-title" class="text-xl font-black text-white mb-1">Победа!</h2>
+      <p id="res-desc" class="text-xs text-slate-300 mb-5 leading-relaxed">Вы вышли из игры и забрали банк!</p>
+      <button onclick="openLobby()" class="w-full py-3.5 rounded-2xl bg-[#0098EA] hover:bg-[#0088d1] text-white font-extrabold text-sm shadow-lg shadow-[#0098EA]/30 btn-press">
+        В лобби
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // --- ИНИЦИАЛИЗАЦИЯ TELEGRAM WEB APP ---
+    const tg = window.Telegram?.WebApp;
+    let tgUserName = 'Вы';
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe?.user?.first_name) {
+        tgUserName = tg.initDataUnsafe.user.first_name;
+      }
+    }
+
+    // --- ЗВУКОВОЙ ДВИЖОК ---
+    let audioCtx = null;
+    let isMuted = false;
+
+    function playTone(freq, type = 'sine', duration = 0.08, vol = 0.1) {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.005, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function toggleSound() {
+      isMuted = !isMuted;
+      document.getElementById('soundBtn').textContent = isMuted ? '🔇' : '🔊';
+    }
+
+    // --- КОНСТАНТЫ КАРТ ---
+    const SUITS = [
+      { id: 'spades', symbol: '♠', color: 'suit-black' },
+      { id: 'hearts', symbol: '♥', color: 'suit-red' },
+      { id: 'diamonds', symbol: '♦', color: 'suit-red' },
+      { id: 'clubs', symbol: '♣', color: 'suit-black' }
+    ];
+    const RANKS = [
+      { val: 6, label: '6' },
+      { val: 7, label: '7' },
+      { val: 8, label: '8' },
+      { val: 9, label: '9' },
+      { val: 10, label: '10' },
+      { val: 11, label: 'J' },
+      { val: 12, label: 'Q' },
+      { val: 13, label: 'K' },
+      { val: 14, label: 'A' }
+    ];
+
+    const BOT_PROFILES = [
+      { name: '@alex_ton', avatar: '🦊' },
+      { name: '@crypto_kate', avatar: '🐱' },
+      { name: '@durov_fan', avatar: '🐶' },
+      { name: '@vova_dev', avatar: '🐼' },
+      { name: '@tony_gem', avatar: '🦁' }
+    ];
+
+    // --- ГЛОБАЛЬНОЕ СОСТОЯНИЕ ---
+    let balanceTon = 10.0;
+    let selectedPlayerCount = 4;
+    let selectedBet = 1.0;
+    let selectedMode = 'podkidnoy'; // 'podkidnoy' | 'transfer'
+    let roomId = Math.floor(1000 + Math.random() * 9000);
+
+    // --- P2P МУЛЬТИПЛЕЕР (PeerJS) ---
+    let isHost = true;
+    let myPlayerIdx = 0;
+    let peer = null;
+    let hostConn = null;
+    let clientConns = []; // { conn, name, playerIdx }
+
+    function initP2P() {
+      if (typeof Peer === 'undefined') return;
+      const peerId = isHost ? `durak_ton_${roomId}` : undefined;
+      peer = new Peer(peerId);
+
+      peer.on('open', () => {
+        const statusEl = document.getElementById('p2p-status');
+        if (isHost) {
+          if (statusEl) statusEl.textContent = `🟢 Комната #${roomId} открыта (P2P)`;
+          renderLobbyPlayers();
+        } else {
+          if (statusEl) statusEl.textContent = `🟡 Подключение к столу #${roomId}...`;
+          hostConn = peer.connect(`durak_ton_${roomId}`);
+          hostConn.on('open', () => {
+            if (statusEl) statusEl.textContent = `🟢 Подключено к столу #${roomId}! Ждём старт хоста...`;
+            hostConn.send({ type: 'JOIN', name: tgUserName });
+          });
+          hostConn.on('data', (data) => {
+            if (data.type === 'LOBBY_UPDATE') {
+              renderLobbyPlayers(data.players);
+            } else if (data.type === 'STATE_UPDATE') {
+              myPlayerIdx = data.yourIdx;
+              game = data.game;
+              document.getElementById('lobby-modal').classList.add('hidden');
+              document.getElementById('result-modal').classList.add('hidden');
+              renderAll();
+            }
+          });
+        }
+      });
+
+      if (isHost) {
+        peer.on('connection', (conn) => {
+          conn.on('data', (data) => {
+            if (data.type === 'JOIN') {
+              const newIdx = clientConns.length + 1;
+              clientConns.push({ conn, name: data.name || `Игрок ${newIdx}`, playerIdx: newIdx });
+              broadcastLobby();
+            } else if (data.type === 'ACTION') {
+              const sender = clientConns.find(c => c.conn === conn);
+              if (sender) handleRemoteAction(sender.playerIdx, data);
+            }
+          });
+        });
+      }
+    }
+
+    function broadcastLobby() {
+      const names = [tgUserName, ...clientConns.map(c => c.name)];
+      renderLobbyPlayers(names);
+      clientConns.forEach(c => {
+        if (c.conn.open) c.conn.send({ type: 'LOBBY_UPDATE', players: names });
+      });
+    }
+
+    function renderLobbyPlayers(names = [tgUserName, ...clientConns.map(c => c.name)]) {
+      const list = document.getElementById('connected-players-list');
+      if (!list) return;
+      list.innerHTML = names.map((n, i) => `
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${i === 0 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'}">
+          ${i === 0 ? '👑 ' : '👤 '}${n}
+        </span>
+      `).join('');
+    }
+
+    function broadcastState() {
+      if (!isHost) return;
+      clientConns.forEach(c => {
+        if (c.conn.open) {
+          c.conn.send({ type: 'STATE_UPDATE', game, yourIdx: c.playerIdx });
+        }
+      });
+    }
+
+    function handleRemoteAction(pIdx, data) {
+      if (!game.active) return;
+      if (data.action === 'CARD') processCardClick(pIdx, data.idx);
+      else if (data.action === 'TAKE') processTake(pIdx);
+      else if (data.action === 'PASS') processPass(pIdx);
+    }
+
+    let game = {
+      active: false,
+      mode: 'podkidnoy',
+      players: [], // { id, name, avatar, isBot, hand: [], out: false }
+      deck: [],
+      trumpSuit: null,
+      trumpCard: null,
+      table: [], // [{ attack: card, defense: card | null }]
+      attackerIdx: 0,
+      defenderIdx: 1,
+      phase: 'ATTACK', // 'ATTACK' | 'DEFENSE' | 'THROW_IN'
+      selectedCardIdx: null,
+      pot: 0,
+      botTimer: null
+    };
+
+    // --- ЛОББИ И НАСТРОЙКИ ---
+    function selectGameMode(mode) {
+      selectedMode = mode;
+      const btnPod = document.getElementById('mode-podkidnoy');
+      const btnTr = document.getElementById('mode-transfer');
+      if (mode === 'podkidnoy') {
+        btnPod.className = 'py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press';
+        btnTr.className = 'py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press';
+      } else {
+        btnTr.className = 'py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press';
+        btnPod.className = 'py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press';
+      }
+      updateInviteLink();
+    }
+
+    function selectPlayerCount(n) {
+      selectedPlayerCount = n;
+      document.querySelectorAll('.pc-btn').forEach(b => {
+        const active = parseInt(b.textContent) === n;
+        b.className = active
+          ? 'pc-btn py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press'
+          : 'pc-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press';
+      });
+      updateInviteLink();
+    }
+
+    function selectBet(val) {
+      selectedBet = val;
+      document.querySelectorAll('.bet-btn').forEach(b => {
+        const active = parseFloat(b.textContent) === val;
+        b.className = active
+          ? 'bet-btn py-2 rounded-xl text-xs font-bold border border-[#0098EA] bg-[#0098EA]/20 text-white btn-press'
+          : 'bet-btn py-2 rounded-xl text-xs font-bold border border-slate-700 bg-slate-800 text-slate-300 btn-press';
+      });
+      updateInviteLink();
+    }
+
+    function updateInviteLink() {
+      const baseUrl = window.location.href.split('?')[0];
+      const link = `${baseUrl}?room=${roomId}&mode=${selectedMode}&bet=${selectedBet}&players=${selectedPlayerCount}`;
+      const input = document.getElementById('invite-link-input');
+      const badge = document.getElementById('room-code-badge');
+      if (input) input.value = link;
+      if (badge) badge.textContent = `Стол #${roomId}`;
+    }
+
+    function copyInviteLink() {
+      const input = document.getElementById('invite-link-input');
+      const btn = document.getElementById('copy-invite-btn');
+      if (!input) return;
+      input.select();
+      try {
+        document.execCommand('copy');
+        const orig = btn.textContent;
+        btn.textContent = 'Готово!';
+        btn.classList.add('bg-emerald-600', 'text-white');
+        setTimeout(() => {
+          btn.textContent = orig;
+          btn.classList.remove('bg-emerald-600');
+        }, 1500);
+      } catch (e) {}
+    }
+
+    function shareInviteInTelegram() {
+      const link = document.getElementById('invite-link-input')?.value || window.location.href;
+      const modeName = selectedMode === 'transfer' ? 'Переводной' : 'Подкидной';
+      const text = encodeURIComponent(`Заходи ко мне за стол #${roomId} в Дурак TON (${modeName}, ставка ${selectedBet} TON)!`);
+      const shareUrl = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${text}`;
+      if (tg && tg.openTelegramLink) {
+        tg.openTelegramLink(shareUrl);
+      } else {
+        window.open(shareUrl, '_blank');
+      }
+    }
+
+    function openLobby() {
+      clearTimeout(game.botTimer);
+      game.active = false;
+      document.getElementById('result-modal').classList.add('hidden');
+      document.getElementById('lobby-error').classList.add('hidden');
+      document.getElementById('lobby-modal').classList.remove('hidden');
+    }
+
+    function openDepositModal() {
+      document.getElementById('deposit-modal').classList.remove('hidden');
+    }
+
+    function closeDepositModal() {
+      document.getElementById('deposit-modal').classList.add('hidden');
+    }
+
+    function addTestTon(amount) {
+      balanceTon = +(balanceTon + amount).toFixed(2);
+      updateBalanceHUD();
+      playTone(660, 'sine', 0.12);
+      closeDepositModal();
+    }
+
+    function updateBalanceHUD() {
+      document.getElementById('hud-balance').textContent = `${balanceTon.toFixed(2)} TON`;
+    }
+
+    // --- ЗАПУСК МАТЧА ---
+    function startMatch() {
+      if (!isHost) return;
+      if (balanceTon < selectedBet) {
+        document.getElementById('lobby-error').classList.remove('hidden');
+        return;
+      }
+
+      balanceTon = +(balanceTon - selectedBet).toFixed(2);
+      updateBalanceHUD();
+
+      document.getElementById('lobby-modal').classList.add('hidden');
+      document.getElementById('result-modal').classList.add('hidden');
+
+      // Создание колоды
+      let deck = [];
+      for (const s of SUITS) {
+        for (const r of RANKS) {
+          deck.push({ suit: s.id, symbol: s.symbol, color: s.color, val: r.val, label: r.label });
+        }
+      }
+      // Перемешивание (Фишер-Йетс)
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+
+      // Игроки (хост + подключённые по P2P + боты на оставшиеся места)
+      const players = [{ id: 0, name: tgUserName, avatar: '😎', isBot: false, hand: [], out: false }];
+      clientConns.forEach((c, idx) => {
+        const pId = idx + 1;
+        c.playerIdx = pId;
+        players.push({ id: pId, name: c.name, avatar: '👤', isBot: false, hand: [], out: false });
+      });
+      const totalPlayers = Math.max(selectedPlayerCount, players.length);
+      for (let i = players.length; i < totalPlayers; i++) {
+        const bot = BOT_PROFILES[(i - 1) % BOT_PROFILES.length];
+        players.push({ id: i, name: bot.name, avatar: bot.avatar, isBot: true, hand: [], out: false });
+      }
+
+      // Раздача по 6 карт
+      for (let c = 0; c < 6; c++) {
+        for (let p of players) {
+          p.hand.push(deck.pop());
+        }
+      }
+
+      // Козырь — последняя карта в колоде
+      const trumpCard = deck[0];
+      game = {
+        active: true,
+        mode: selectedMode,
+        players,
+        deck,
+        trumpSuit: trumpCard.suit,
+        trumpCard,
+        table: [],
+        attackerIdx: 0,
+        defenderIdx: 1,
+        phase: 'ATTACK',
+        selectedCardIdx: null,
+        pot: +(selectedBet * totalPlayers).toFixed(2),
+        botTimer: null
+      };
+
+      // Сортировка руки игрока
+      sortHand(game.players[0].hand);
+      playTone(440, 'triangle', 0.15);
+      renderAll();
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function sortHand(hand) {
+      hand.sort((a, b) => {
+        const aTrump = a.suit === game.trumpSuit ? 1 : 0;
+        const bTrump = b.suit === game.trumpSuit ? 1 : 0;
+        if (aTrump !== bTrump) return aTrump - bTrump;
+        if (a.suit !== b.suit) return a.suit.localeCompare(b.suit);
+        return a.val - b.val;
+      });
+    }
+
+    // --- ПРАВИЛА ИГРЫ ---
+    function canBeat(attackCard, defenseCard) {
+      if (defenseCard.suit === attackCard.suit) {
+        return defenseCard.val > attackCard.val;
+      }
+      if (defenseCard.suit === game.trumpSuit && attackCard.suit !== game.trumpSuit) {
+        return true;
+      }
+      return false;
+    }
+
+    function canThrowIn(card) {
+      if (game.table.length === 0) return true;
+      const defender = game.players[game.defenderIdx];
+      const unbeatCount = game.table.filter(p => !p.defense).length;
+      if (unbeatCount >= defender.hand.length) return false;
+      if (game.table.length >= 6) return false;
+
+      return game.table.some(p => p.attack.val === card.val || (p.defense && p.defense.val === card.val));
+    }
+
+    function canTransfer(card) {
+      if (game.mode !== 'transfer') return false;
+      if (game.table.length === 0) return false;
+      // Переводить можно только пока ни одна карта не отбита
+      if (game.table.some(p => p.defense !== null)) return false;
+      // Номинал должен совпадать с атакующей картой
+      if (game.table[0].attack.val !== card.val) return false;
+      // У следующего активного игрока должно хватать карт, чтобы отбиться
+      const nextDefIdx = getNextActiveIdx(game.defenderIdx);
+      if (nextDefIdx === game.defenderIdx) return false;
+      return game.players[nextDefIdx].hand.length >= game.table.length + 1;
+    }
+
+    function getNextActiveIdx(fromIdx) {
+      const n = game.players.length;
+      for (let i = 1; i <= n; i++) {
+        const idx = (fromIdx + i) % n;
+        if (!game.players[idx].out) return idx;
+      }
+      return fromIdx;
+    }
+
+    // --- ДЕЙСТВИЯ ИГРОКА ---
+    function onPlayerCardClick(idx) {
+      if (!game.active) return;
+      if (!isHost) {
+        if (hostConn && hostConn.open) hostConn.send({ type: 'ACTION', action: 'CARD', idx });
+        return;
+      }
+      processCardClick(myPlayerIdx, idx);
+    }
+
+    function processCardClick(pIdx, idx) {
+      const player = game.players[pIdx];
+      if (!player || player.out) return;
+      const card = player.hand[idx];
+      if (!card) return;
+
+      // Если игрок атакует или подкидывает
+      if (game.attackerIdx === pIdx && (game.phase === 'ATTACK' || game.phase === 'THROW_IN')) {
+        if (canThrowIn(card)) {
+          player.hand.splice(idx, 1);
+          game.table.push({ attack: card, defense: null });
+          game.phase = 'DEFENSE';
+          game.selectedCardIdx = null;
+          playTone(520, 'sine', 0.08);
+          checkPlayerOut(pIdx);
+          renderAll();
+          broadcastState();
+          scheduleBotIfNeeded();
+        } else {
+          playTone(180, 'sawtooth', 0.1);
+        }
+        return;
+      }
+
+      // Если игрок защищается
+      if (game.defenderIdx === pIdx && game.phase === 'DEFENSE') {
+        // Проверка на перевод в переводном дураке
+        if (canTransfer(card)) {
+          player.hand.splice(idx, 1);
+          game.table.push({ attack: card, defense: null });
+          game.attackerIdx = pIdx;
+          game.defenderIdx = getNextActiveIdx(pIdx);
+          playTone(580, 'triangle', 0.1);
+          checkPlayerOut(pIdx);
+          renderAll();
+          broadcastState();
+          scheduleBotIfNeeded();
+          return;
+        }
+
+        const targetPair = game.table.find(p => !p.defense);
+        if (!targetPair) return;
+
+        if (canBeat(targetPair.attack, card)) {
+          player.hand.splice(idx, 1);
+          targetPair.defense = card;
+          playTone(620, 'sine', 0.08);
+
+          const allBeaten = game.table.every(p => p.defense !== null);
+          if (allBeaten) {
+            game.phase = 'THROW_IN';
+          }
+          checkPlayerOut(pIdx);
+          renderAll();
+          broadcastState();
+          scheduleBotIfNeeded();
+        } else {
+          playTone(180, 'sawtooth', 0.1);
+        }
+      }
+    }
+
+    function playerTake() {
+      if (!game.active) return;
+      if (!isHost) {
+        if (hostConn && hostConn.open) hostConn.send({ type: 'ACTION', action: 'TAKE' });
+        return;
+      }
+      processTake(myPlayerIdx);
+    }
+
+    function processTake(pIdx) {
+      if (game.defenderIdx !== pIdx) return;
+      const defender = game.players[pIdx];
+      game.table.forEach(p => {
+        defender.hand.push(p.attack);
+        if (p.defense) defender.hand.push(p.defense);
+      });
+      sortHand(defender.hand);
+      playTone(220, 'sawtooth', 0.15);
+      endRound(true);
+    }
+
+    function playerPass() {
+      if (!game.active) return;
+      if (!isHost) {
+        if (hostConn && hostConn.open) hostConn.send({ type: 'ACTION', action: 'PASS' });
+        return;
+      }
+      processPass(myPlayerIdx);
+    }
+
+    function processPass(pIdx) {
+      if (game.attackerIdx !== pIdx || game.table.length === 0) return;
+      playTone(480, 'triangle', 0.1);
+      endRound(false);
+    }
+
+    // --- ЛОГИКА БОТОВ ---
+    function scheduleBotIfNeeded() {
+      clearTimeout(game.botTimer);
+      if (!game.active) return;
+
+      const isBotTurn =
+        (game.phase === 'DEFENSE' && game.players[game.defenderIdx].isBot) ||
+        ((game.phase === 'ATTACK' || game.phase === 'THROW_IN') && game.players[game.attackerIdx].isBot);
+
+      if (isBotTurn) {
+        game.botTimer = setTimeout(runBotTurn, 750);
+      }
+    }
+
+    function runBotTurn() {
+      if (!game.active) return;
+
+      // Защита бота
+      if (game.phase === 'DEFENSE' && game.players[game.defenderIdx].isBot) {
+        const bot = game.players[game.defenderIdx];
+
+        // Попытка перевода у бота (в переводном режиме)
+        if (game.mode === 'transfer') {
+          const transferIdx = bot.hand.findIndex(c => canTransfer(c));
+          if (transferIdx !== -1 && Math.random() < 0.75) {
+            const tCard = bot.hand.splice(transferIdx, 1)[0];
+            game.table.push({ attack: tCard, defense: null });
+            game.attackerIdx = game.defenderIdx;
+            game.defenderIdx = getNextActiveIdx(game.defenderIdx);
+            playTone(560, 'triangle', 0.08);
+            checkPlayerOut(game.attackerIdx);
+            renderAll();
+            scheduleBotIfNeeded();
+            return;
+          }
+        }
+
+        const targetPair = game.table.find(p => !p.defense);
+        if (!targetPair) {
+          game.phase = 'THROW_IN';
+          renderAll();
+          scheduleBotIfNeeded();
+          return;
+        }
+
+        // Ищем минимальную карту, которой можно отбиться
+        let bestIdx = -1;
+        for (let i = 0; i < bot.hand.length; i++) {
+          if (canBeat(targetPair.attack, bot.hand[i])) {
+            if (bestIdx === -1) bestIdx = i;
+            else {
+              const cur = bot.hand[i];
+              const best = bot.hand[bestIdx];
+              const curT = cur.suit === game.trumpSuit ? 1 : 0;
+              const bestT = best.suit === game.trumpSuit ? 1 : 0;
+              if (curT < bestT || (curT === bestT && cur.val < best.val)) {
+                bestIdx = i;
+              }
+            }
+          }
+        }
+
+        if (bestIdx !== -1) {
+          targetPair.defense = bot.hand.splice(bestIdx, 1)[0];
+          playTone(580, 'sine', 0.07);
+          if (game.table.every(p => p.defense !== null)) {
+            game.phase = 'THROW_IN';
+          }
+          checkPlayerOut(game.defenderIdx);
+          renderAll();
+          scheduleBotIfNeeded();
+        } else {
+          // Бот берёт карты
+          game.table.forEach(p => {
+            bot.hand.push(p.attack);
+            if (p.defense) bot.hand.push(p.defense);
+          });
+          playTone(220, 'sawtooth', 0.12);
+          endRound(true);
+        }
+        return;
+      }
+
+      // Атака / подкидывание бота
+      if ((game.phase === 'ATTACK' || game.phase === 'THROW_IN') && game.players[game.attackerIdx].isBot) {
+        const bot = game.players[game.attackerIdx];
+        if (bot.hand.length === 0) {
+          endRound(false);
+          return;
+        }
+
+        let chosenIdx = -1;
+        for (let i = 0; i < bot.hand.length; i++) {
+          if (canThrowIn(bot.hand[i])) {
+            if (chosenIdx === -1) chosenIdx = i;
+            else {
+              const cur = bot.hand[i];
+              const best = bot.hand[chosenIdx];
+              const curT = cur.suit === game.trumpSuit ? 1 : 0;
+              const bestT = best.suit === game.trumpSuit ? 1 : 0;
+              if (curT < bestT || (curT === bestT && cur.val < best.val)) {
+                chosenIdx = i;
+              }
+            }
+          }
+        }
+
+        if (chosenIdx !== -1 && (game.table.length === 0 || game.table.length < 4)) {
+          const card = bot.hand.splice(chosenIdx, 1)[0];
+          game.table.push({ attack: card, defense: null });
+          game.phase = 'DEFENSE';
+          playTone(460, 'sine', 0.07);
+          checkPlayerOut(game.attackerIdx);
+          renderAll();
+          scheduleBotIfNeeded();
+        } else {
+          endRound(false);
+        }
+      }
+    }
+
+    function checkPlayerOut(idx) {
+      const p = game.players[idx];
+      if (game.deck.length === 0 && p.hand.length === 0 && !p.out) {
+        p.out = true;
+      }
+    }
+
+    function endRound(defenderTook) {
+      game.table = [];
+
+      // Добор карт из колоды до 6
+      const order = [game.attackerIdx];
+      let cur = getNextActiveIdx(game.attackerIdx);
+      while (!order.includes(cur)) {
+        if (cur !== game.defenderIdx) order.push(cur);
+        cur = getNextActiveIdx(cur);
+      }
+      if (!order.includes(game.defenderIdx)) order.push(game.defenderIdx);
+
+      for (const idx of order) {
+        const p = game.players[idx];
+        while (p.hand.length < 6 && game.deck.length > 0) {
+          p.hand.push(game.deck.pop());
+        }
+        if (idx === 0) sortHand(p.hand);
+        checkPlayerOut(idx);
+      }
+
+      // Проверка окончания игры
+      const activePlayers = game.players.filter(p => !p.out);
+      if (activePlayers.length <= 1) {
+        finishMatch(activePlayers[0] || null);
+        return;
+      }
+
+      // Переход хода
+      if (defenderTook) {
+        game.attackerIdx = getNextActiveIdx(game.defenderIdx);
+      } else {
+        game.attackerIdx = game.players[game.defenderIdx].out
+          ? getNextActiveIdx(game.defenderIdx)
+          : game.defenderIdx;
+      }
+      game.defenderIdx = getNextActiveIdx(game.attackerIdx);
+      game.phase = 'ATTACK';
+
+      renderAll();
+      broadcastState();
+      scheduleBotIfNeeded();
+    }
+
+    function finishMatch(loser) {
+      clearTimeout(game.botTimer);
+      game.active = false;
+      const modal = document.getElementById('result-modal');
+      const icon = document.getElementById('res-icon');
+      const title = document.getElementById('res-title');
+      const desc = document.getElementById('res-desc');
+
+      if (!loser || loser.id !== 0) {
+        const winShare = +(game.pot * 0.85).toFixed(2);
+        balanceTon = +(balanceTon + winShare).toFixed(2);
+        updateBalanceHUD();
+        icon.textContent = '🏆';
+        title.textContent = 'Победа!';
+        desc.textContent = loser
+          ? `Дураком остался ${loser.name}! Вы выиграли +${winShare} TON.`
+          : `Отличная игра! Вы выиграли +${winShare} TON.`;
+        playTone(784, 'triangle', 0.25);
+      } else {
+        icon.textContent = '🤡';
+        title.textContent = 'Вы остались в дураках!';
+        desc.textContent = `Ставка ${selectedBet} TON сгорела. Попробуйте ещё раз!`;
+        playTone(160, 'sawtooth', 0.3);
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    // --- ОТРИСОВКА ИНТЕРФЕЙСА ---
+    function renderCardHTML(card, idx = -1, playable = false) {
+      return `
+        <div ${idx >= 0 ? `onclick="onPlayerCardClick(${idx})"` : ''} class="playing-card anim-pop ${playable ? 'playable' : ''}">
+          <div class="text-xs sm:text-sm font-black leading-none ${card.color}">${card.label}</div>
+          <div class="text-xl sm:text-2xl self-center leading-none ${card.color}">${card.symbol}</div>
+          <div class="text-xs sm:text-sm font-black leading-none self-end rotate-180 ${card.color}">${card.label}</div>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      document.getElementById('hud-pot').textContent = `Банк: ${game.pot.toFixed(2)} TON`;
+
+      // Соперники (все кроме текущего игрока myPlayerIdx)
+      const oppRow = document.getElementById('opponents-row');
+      oppRow.innerHTML = game.players.filter(p => p.id !== myPlayerIdx).map(p => {
+        const isAtt = game.attackerIdx === p.id;
+        const isDef = game.defenderIdx === p.id;
+        const badge = p.out
+          ? '<span class="text-[9px] text-emerald-400 font-bold">Вышел</span>'
+          : isAtt
+          ? '<span class="text-[9px] text-amber-400 font-bold">⚔️ Ходит</span>'
+          : isDef
+          ? '<span class="text-[9px] text-sky-400 font-bold">🛡️ Бьётся</span>'
+          : '<span class="text-[9px] text-slate-400">Ждёт</span>';
+
+        return `
+          <div class="bg-slate-950/75 border ${isAtt ? 'border-amber-400/60' : isDef ? 'border-sky-400/60' : 'border-white/10'} rounded-2xl px-2.5 py-1.5 flex items-center gap-2 shadow-md">
+            <div class="text-lg">${p.avatar}</div>
+            <div>
+              <div class="text-[11px] font-bold text-white leading-tight">${p.name}</div>
+              <div class="flex items-center gap-1.5">
+                ${badge}
+                <span class="text-[10px] bg-slate-800 px-1.5 rounded text-slate-200 font-bold">🃏 ${p.hand.length}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Колода и козырь
+      const deckEl = document.getElementById('deck-pile');
+      const trumpEl = document.getElementById('trump-card-el');
+      const trumpInfo = SUITS.find(s => s.id === game.trumpSuit);
+      document.getElementById('trump-indicator').innerHTML = `Козырь: <span class="${trumpInfo.color === 'suit-red' ? 'text-red-400' : 'text-white'} text-sm">${trumpInfo.symbol}</span>`;
+
+      if (game.deck.length > 0) {
+        deckEl.classList.remove('opacity-20');
+        document.getElementById('deck-count').textContent = game.deck.length;
+        trumpEl.innerHTML = renderCardHTML(game.trumpCard);
+      } else {
+        deckEl.classList.add('opacity-20');
+        document.getElementById('deck-count').textContent = '0';
+        trumpEl.innerHTML = '';
+      }
+
+      // Стол
+      const tableEl = document.getElementById('table-cards');
+      if (game.table.length === 0) {
+        tableEl.innerHTML = '<div class="text-xs text-white/40 font-medium px-4 py-6 text-center">Стол пуст</div>';
+      } else {
+        tableEl.innerHTML = game.table.map(pair => `
+          <div class="relative flex items-center">
+            ${renderCardHTML(pair.attack)}
+            ${pair.defense ? `<div class="-ml-8 mt-3 z-10">${renderCardHTML(pair.defense)}</div>` : ''}
+          </div>
+        `).join('');
+      }
+
+      // Рука игрока
+      const handEl = document.getElementById('player-hand');
+      const player = game.players[myPlayerIdx] || game.players[0];
+      handEl.innerHTML = player.hand.map((card, i) => renderCardHTML(card, i, true)).join('');
+
+      // Статус и кнопки
+      const statusEl = document.getElementById('turn-status');
+      const btnTake = document.getElementById('btn-take');
+      const btnPass = document.getElementById('btn-pass');
+      btnTake.classList.add('hidden');
+      btnPass.classList.add('hidden');
+
+      if (player.out) {
+        statusEl.textContent = 'Вы вышли! Наблюдайте за игрой...';
+      } else if (game.defenderIdx === myPlayerIdx && game.phase === 'DEFENSE') {
+        const hasTransfer = game.mode === 'transfer' && player.hand.some(c => canTransfer(c));
+        statusEl.textContent = hasTransfer
+          ? 'Вас атакуют! Отбейте, переведите или нажмите «Беру»'
+          : 'Вас атакуют! Отбейте карту или нажмите «Беру»';
+        btnTake.classList.remove('hidden');
+      } else if (game.attackerIdx === myPlayerIdx && (game.phase === 'ATTACK' || game.phase === 'THROW_IN')) {
+        statusEl.textContent = game.table.length === 0 ? 'Ваш ход! Выберите карту для атаки' : 'Можете подкинуть или нажать «Бито»';
+        if (game.table.length > 0) btnPass.classList.remove('hidden');
+      } else {
+        const actor = game.phase === 'DEFENSE' ? game.players[game.defenderIdx] : game.players[game.attackerIdx];
+        statusEl.textContent = `Ходит ${actor.name}...`;
+      }
+    }
+
+    window.onload = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('room')) {
+        roomId = params.get('room');
+        isHost = false;
+        const sub = document.getElementById('lobby-subtitle');
+        if (sub) sub.textContent = `Приглашение за стол #${roomId}`;
+        const startBtn = document.getElementById('start-match-btn');
+        if (startBtn) {
+          startBtn.textContent = 'Ожидание хоста...';
+          startBtn.disabled = true;
+        }
+      }
+      if (params.get('mode') === 'transfer') selectGameMode('transfer');
+      if (params.get('bet')) selectBet(parseFloat(params.get('bet')));
+      if (params.get('players')) selectPlayerCount(parseInt(params.get('players')));
+      updateInviteLink();
+      updateBalanceHUD();
+      initP2P();
+    };
+  </script>
+</body>
+</html>
