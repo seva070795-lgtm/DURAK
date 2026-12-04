@@ -661,7 +661,7 @@
       <h2>💎 Пополнение монет через TON</h2>
       <div class="qr-box">
         <div style="font-size: 12px; color: #e2e8f0; font-weight: 700;">
-          Отсканируйте QR или скопируйте адрес TON-кошелька. После получения средств в ТГ-боте <strong>@durak2027_bot</strong> вам выдадут промокод для зачисления монет.
+          Отсканируйте QR или скопируйте адрес TON-кошелька. После получения средств в ТГ-боте вам выдадут промокод для зачисления монет.
         </div>
         <div class="qr-frame">
           <img src="https://api.qrserver.com/v1/create-qr-code/?size=138x138&data=UQAzvywgDp437utDB5DMEZEwEhrTYbKCjgnqN9-8BONvaDPR" alt="QR-код TON" width="138" height="138" />
@@ -669,7 +669,7 @@
         <div id="tonWalletText" class="ton-addr-box">UQAzvywgDp437utDB5DMEZEwEhrTYbKCjgnqN9-8BONvaDPR</div>
         <div style="display: flex; gap: 8px; width: 100%; justify-content: center; flex-wrap: wrap;">
           <button id="copyTonBtn" class="btn btn-primary" type="button">Копировать адрес</button>
-          <a id="tgBotLink" class="btn btn-ton" href="https://t.me/durak2027_bot" target="_blank" rel="noopener noreferrer">@durak2027_bot</a>
+          <a id="tgBotLink" class="btn btn-ton" href="https://t.me" target="_blank" rel="noopener noreferrer">Открыть ТГ-бота</a>
           <button id="openPromoFromTonBtn" class="btn btn-gold" type="button">Ввести промокод</button>
         </div>
       </div>
@@ -685,7 +685,7 @@
     <div class="modal-card">
       <h2>🎟 Зачисление монет по промокоду</h2>
       <p style="margin: 0; font-size: 12px; color: #cbd5e1;">
-        Введите промокод, выданный в боте <strong>@durak2027_bot</strong> после получения TON (формат <code>TON-500-ABCD</code> или промокоды <strong>TON100</strong>, <strong>TON500</strong>, <strong>TON1000</strong>). Демо 500 выдаётся один раз.
+        Введите промокод, выданный после пополнения TON через ТГ-бота (формат <code>TON-500-ABCD</code> или промокоды <strong>TON100</strong>, <strong>TON500</strong>, <strong>TON1000</strong>). Демо 500 выдаётся один раз.
       </p>
       <input id="promoInput" class="field-input" type="text" placeholder="НАПРИМЕР: TON-500-A1B2" autocomplete="off" style="text-transform:uppercase;" />
       <div id="promoMsg" class="msg-line"></div>
@@ -710,7 +710,6 @@
 
   <script>
     const TON_WALLET_ADDRESS = "UQAzvywgDp437utDB5DMEZEwEhrTYbKCjgnqN9-8BONvaDPR";
-    const TG_BOT_URL = "https://t.me/durak2027_bot";
     const SUITS = [
       { id: "spades", sym: "♠", red: false },
       { id: "hearts", sym: "♥", red: true },
@@ -897,6 +896,7 @@
       if (Object.prototype.hasOwnProperty.call(STATIC_PROMOS, code)) {
         return STATIC_PROMOS[code];
       }
+      // Динамический промокод от ТГ-бота: TON-<СУММА>-<КОД>, например TON-250-K9M2
       const match = /^TON-(\d{1,6})-[A-Z0-9]{3,12}$/.exec(code);
       if (match) {
         const amt = Number(match[1]);
@@ -911,7 +911,7 @@
         return { ok: false, text: `Ставка должна быть от ${MIN_BET} до ${MAX_BET} монет.` };
       }
       if (coins < val) {
-        return { ok: false, text: `Недостаточно монет (${coins} 🪙). Пополните через TON и @durak2027_bot.` };
+        return { ok: false, text: `Недостаточно монет (${coins} 🪙). Пополните через TON и промокод.` };
       }
       return { ok: true, value: val };
     }
