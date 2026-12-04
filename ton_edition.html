@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DROP CATCH // 90s DELIVERY</title>
+  <title>DROP CATCH 90s // КОЙНЫ И ПРОМОКОДЫ</title>
   <style>
     :root {
       --bg: #070510;
@@ -25,30 +25,29 @@
       margin: 0;
       min-height: 100dvh;
       background:
-        radial-gradient(circle at 20% 15%, rgba(255, 42, 133, 0.16), transparent 40%),
-        radial-gradient(circle at 80% 80%, rgba(0, 245, 212, 0.14), transparent 45%),
+        radial-gradient(circle at 18% 15%, rgba(255, 42, 133, 0.18), transparent 42%),
+        radial-gradient(circle at 82% 80%, rgba(0, 245, 212, 0.16), transparent 45%),
         var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 12px;
+      padding: 10px;
       overflow: hidden;
     }
 
     .cabinet {
       width: 100%;
       max-width: 640px;
-      background: rgba(18, 13, 38, 0.92);
+      background: rgba(18, 13, 38, 0.94);
       border: 2px solid rgba(0, 245, 212, 0.35);
       border-radius: 20px;
       box-shadow: 0 0 35px rgba(255, 42, 133, 0.18), 0 18px 45px rgba(0, 0, 0, 0.65);
-      padding: 14px;
+      padding: 12px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
     }
 
     .hud {
@@ -57,45 +56,77 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      background: rgba(7, 5, 16, 0.75);
+      background: rgba(7, 5, 16, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 14px;
-      padding: 10px 14px;
+      padding: 9px 12px;
       font-weight: 800;
-      font-size: 13px;
+      font-size: 12px;
     }
 
     .hud-group {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 12px;
+      gap: 8px;
     }
 
+    .pill-coins { color: var(--neon-yellow); }
     .pill-score { color: var(--neon-cyan); }
-    .pill-combo { color: var(--neon-yellow); }
+    .pill-combo { color: #c4b5fd; }
     .pill-lives { color: var(--neon-pink); }
-    .pill-best  { color: #c4b5fd; }
+
+    .radio-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: rgba(7, 5, 16, 0.65);
+      border: 1px solid rgba(0, 245, 212, 0.22);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon-cyan);
+    }
+
+    .radio-station {
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     .btn {
       background: linear-gradient(135deg, var(--neon-pink), var(--neon-purple));
       color: #fff;
       border: none;
       border-radius: 10px;
-      padding: 7px 12px;
+      padding: 7px 11px;
       font-size: 12px;
       font-weight: 800;
       cursor: pointer;
       transition: transform 0.1s ease, opacity 0.15s ease;
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: scale(0.95);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-ghost {
       background: rgba(255, 255, 255, 0.08);
       border: 1px solid rgba(255, 255, 255, 0.16);
       color: #e2e8f0;
+    }
+
+    .btn-cyan {
+      background: linear-gradient(135deg, #00bbf9, var(--neon-cyan));
+      color: #070510;
     }
 
     .stage-wrap {
@@ -118,15 +149,15 @@
     .overlay {
       position: absolute;
       inset: 0;
-      background: rgba(7, 5, 16, 0.84);
+      background: rgba(7, 5, 16, 0.88);
       backdrop-filter: blur(4px);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 20px;
-      gap: 12px;
+      padding: 18px;
+      gap: 11px;
       z-index: 5;
     }
 
@@ -136,10 +167,10 @@
 
     .overlay h1 {
       margin: 0;
-      font-size: clamp(22px, 5vw, 32px);
-      letter-spacing: 1px;
+      font-size: clamp(20px, 5vw, 30px);
+      letter-spacing: 0.8px;
       color: var(--neon-cyan);
-      text-shadow: 0 0 14px rgba(0, 245, 212, 0.5);
+      text-shadow: 0 0 14px rgba(0, 245, 212, 0.45);
     }
 
     .overlay p {
@@ -150,10 +181,35 @@
       color: #cbd5e1;
     }
 
+    .bet-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .bet-chip {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(254, 228, 64, 0.35);
+      color: var(--neon-yellow);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .bet-chip.active {
+      background: rgba(254, 228, 64, 0.22);
+      border-color: var(--neon-yellow);
+      color: #fff;
+    }
+
     .controls {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
+      gap: 7px;
     }
 
     .pad-btn {
@@ -161,8 +217,8 @@
       border: 1px solid rgba(0, 245, 212, 0.28);
       color: #fff;
       border-radius: 12px;
-      padding: 10px 6px;
-      font-size: 12px;
+      padding: 9px 6px;
+      font-size: 11px;
       font-weight: 800;
       cursor: pointer;
       transition: background 0.12s ease, transform 0.08s ease;
@@ -180,21 +236,85 @@
       font-size: 11px;
       color: #94a3b8;
     }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 3, 10, 0.82);
+      backdrop-filter: blur(5px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 30;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 380px;
+      background: #140f2b;
+      border: 2px solid rgba(0, 245, 212, 0.45);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .modal-card h2 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--neon-yellow);
+    }
+
+    .modal-input {
+      width: 100%;
+      background: #090614;
+      border: 1px solid rgba(0, 245, 212, 0.4);
+      border-radius: 11px;
+      padding: 10px 12px;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      outline: none;
+      text-transform: uppercase;
+    }
+
+    .modal-status {
+      min-height: 18px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .status-ok { color: var(--neon-cyan); }
+    .status-err { color: #ff5c8a; }
   </style>
 </head>
 <body>
   <div class="cabinet">
     <div class="hud">
       <div class="hud-group">
+        <span class="pill-coins">🪙 <span id="coins">500</span></span>
         <span class="pill-score">ОЧКИ: <span id="score">0</span></span>
-        <span class="pill-combo">КОМБО: x<span id="combo">1</span></span>
-        <span class="pill-lives">ЖИЗНИ: <span id="lives">♥♥♥</span></span>
+        <span class="pill-combo">x<span id="combo">1</span></span>
+        <span class="pill-lives"><span id="lives">♥♥♥</span></span>
       </div>
       <div class="hud-group">
-        <span class="pill-best">РЕКОРД: <span id="best">0</span></span>
+        <button id="promoBtn" class="btn btn-cyan" type="button">🎟 Промокод</button>
+        <button id="radioBtn" class="btn btn-ghost" type="button" title="Переключить радиостанцию">📻 FM</button>
         <button id="soundBtn" class="btn btn-ghost" type="button">🔊 90s</button>
-        <button id="restartBtn" class="btn" type="button">Заново</button>
+        <button id="resetDemoBtn" class="btn btn-ghost" type="button" title="Сбросить демо-счёт на 500 койнов">Демо 500</button>
       </div>
+    </div>
+
+    <div class="radio-bar">
+      <span>📻 ЭФИР 90s:</span>
+      <span id="radioStation" class="radio-station">FM 90.1 — Eurodance Pulse</span>
     </div>
 
     <div id="stageWrap" class="stage-wrap">
@@ -203,19 +323,25 @@
       <div id="startOverlay" class="overlay">
         <h1>DROP CATCH // 90s</h1>
         <p>
-          Лови <strong>📦 дропы</strong> и <strong>⚡ капсулы</strong> на четырёх полках.<br />
+          Демо-счёт: <strong>500 койнов</strong>. Выбери ставку, лови <strong>📦 дропы</strong> и <strong>⚡ капсулы</strong>.<br />
           Не роняй <strong>🧪 колбы</strong> и не трогай <strong>💣 спам-бомбы</strong>!
         </p>
-        <button id="startBtn" class="btn" type="button" style="padding: 11px 22px; font-size: 14px;">
-          Погнали!
+        <div class="bet-row" id="betRow">
+          <span style="font-size: 12px; color: #cbd5e1; font-weight: 700;">Ставка:</span>
+          <button class="bet-chip active" data-bet="25" type="button">25 🪙</button>
+          <button class="bet-chip" data-bet="50" type="button">50 🪙</button>
+          <button class="bet-chip" data-bet="100" type="button">100 🪙</button>
+        </div>
+        <button id="startBtn" class="btn btn-cyan" type="button" style="padding: 11px 22px; font-size: 14px;">
+          Старт за койны
         </button>
       </div>
 
       <div id="gameOverOverlay" class="overlay hidden">
-        <h1 id="overTitle">GAME OVER</h1>
-        <p id="overStats">Очки: 0 • Рекорд: 0</p>
-        <button id="playAgainBtn" class="btn" type="button" style="padding: 11px 22px; font-size: 14px;">
-          Играть снова
+        <h1>РАУНД ЗАВЕРШЁН</h1>
+        <p id="overStats">Очки: 0 • Награда: +0 🪙</p>
+        <button id="playAgainBtn" class="btn btn-cyan" type="button" style="padding: 11px 22px; font-size: 14px;">
+          Играть ещё раз
         </button>
       </div>
     </div>
@@ -228,31 +354,91 @@
     </div>
 
     <div class="hint">
-      Клавиши: <strong>Q / A / E / D</strong> или <strong>← ↑ ↓ →</strong> • На экране: тап по углам или свайп
+      Промокоды: <strong>90SSTART</strong> (+250), <strong>DROP2026</strong> (+500), <strong>TURBO90</strong> (+1000) • Свайп/тап или <strong>Q/A/E/D</strong>
+    </div>
+  </div>
+
+  <!-- Модальное окно пополнения по промокоду -->
+  <div id="promoModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="promoTitle">
+    <div class="modal-card">
+      <h2 id="promoTitle">🎟 Пополнение по промокоду</h2>
+      <p style="margin: 0; font-size: 12px; color: #cbd5e1;">
+        Введи промокод для начисления койнов на демо-баланс: <strong>90SSTART</strong>, <strong>DROP2026</strong> или <strong>TURBO90</strong>.
+      </p>
+      <input id="promoInput" class="modal-input" type="text" placeholder="ВВЕДИ ПРОМОКОД" autocomplete="off" />
+      <div id="promoStatus" class="modal-status"></div>
+      <div style="display: flex; gap: 8px; justify-content: flex-end;">
+        <button id="promoCancelBtn" class="btn btn-ghost" type="button">Закрыть</button>
+        <button id="promoApplyBtn" class="btn btn-cyan" type="button">Активировать</button>
+      </div>
     </div>
   </div>
 
   <script>
+    const DEMO_START_COINS = 500;
+    const PROMO_CODES = {
+      "90SSTART": 250,
+      "DROP2026": 500,
+      "TURBO90": 1000
+    };
+
+    const RADIO_STATIONS = [
+      {
+        name: "FM 90.1 — Eurodance Pulse",
+        tempoMs: 170,
+        wave: "sawtooth",
+        lead: [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880.00, 698.46],
+        bass: [130.81, 130.81, 196.00, 130.81, 146.83, 146.83, 220.00, 146.83]
+      },
+      {
+        name: "FM 94.5 — Club Synth Groove",
+        tempoMs: 195,
+        wave: "square",
+        lead: [440.00, 0, 523.25, 659.25, 587.33, 0, 523.25, 392.00],
+        bass: [110.00, 110.00, 130.81, 146.83, 146.83, 146.83, 130.81, 98.00]
+      },
+      {
+        name: "FM 98.0 — Acid Night Drive",
+        tempoMs: 155,
+        wave: "sawtooth",
+        lead: [349.23, 415.30, 523.25, 622.25, 523.25, 415.30, 392.00, 311.13],
+        bass: [87.31, 174.61, 103.83, 207.65, 130.81, 261.63, 98.00, 196.00]
+      },
+      {
+        name: "FM 102.4 — Retro Sunset Funk",
+        tempoMs: 210,
+        wave: "triangle",
+        lead: [392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 392.00],
+        bass: [98.00, 98.00, 123.47, 146.83, 164.81, 146.83, 123.47, 98.00]
+      }
+    ];
+
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
 
+    const coinsEl = document.getElementById("coins");
     const scoreEl = document.getElementById("score");
     const comboEl = document.getElementById("combo");
     const livesEl = document.getElementById("lives");
-    const bestEl = document.getElementById("best");
+    const radioStationEl = document.getElementById("radioStation");
     const startOverlay = document.getElementById("startOverlay");
     const gameOverOverlay = document.getElementById("gameOverOverlay");
     const overStats = document.getElementById("overStats");
     const soundBtn = document.getElementById("soundBtn");
+    const radioBtn = document.getElementById("radioBtn");
     const stageWrap = document.getElementById("stageWrap");
     const padButtons = Array.from(document.querySelectorAll(".pad-btn"));
+    const betChips = Array.from(document.querySelectorAll(".bet-chip"));
 
-    // 4 слота: 0 = верх-лево, 1 = низ-лево, 2 = верх-право, 3 = низ-право
+    const promoModal = document.getElementById("promoModal");
+    const promoInput = document.getElementById("promoInput");
+    const promoStatus = document.getElementById("promoStatus");
+
     const SLOTS = [
-      { id: 0, side: "left",  startX: 48,  startY: 115, endX: 215, endY: 205, catchX: 225, catchY: 215 },
-      { id: 1, side: "left",  startX: 48,  startY: 250, endX: 215, endY: 340, catchX: 225, catchY: 350 },
-      { id: 2, side: "right", startX: 592, startY: 115, endX: 425, endY: 205, catchX: 415, catchY: 215 },
-      { id: 3, side: "right", startX: 592, startY: 250, endX: 425, endY: 340, catchX: 415, catchY: 350 }
+      { id: 0, startX: 48,  startY: 115, endX: 215, endY: 205, catchX: 225, catchY: 215 },
+      { id: 1, startX: 48,  startY: 250, endX: 215, endY: 340, catchX: 225, catchY: 350 },
+      { id: 2, startX: 592, startY: 115, endX: 425, endY: 205, catchX: 415, catchY: 215 },
+      { id: 3, startX: 592, startY: 250, endX: 425, endY: 340, catchX: 415, catchY: 350 }
     ];
 
     const ITEM_TYPES = [
@@ -262,24 +448,29 @@
       { kind: "bomb",  emoji: "💣", pts: 0,  fragile: false, bomb: true  }
     ];
 
-    let bestScore = Number(localStorage.getItem("drop_catch_90s_best") || 0);
-    bestEl.textContent = bestScore;
+    let coins = DEMO_START_COINS;
+    let usedPromos = new Set();
+    let selectedBet = 25;
 
     let state = {
       running: false,
+      bet: 25,
       score: 0,
       caughtCount: 0,
       lives: 3,
       slot: 0,
       items: [],
-      spawnTimer: 0,
+      spawnTimer: 24,
       speedBase: 0.72,
       fxText: null,
-      muted: false
+      muted: false,
+      stationIdx: 0,
+      radioStep: 0
     };
 
-    // Простой 90s Web Audio синтезатор
     let audioCtx = null;
+    let radioTimer = null;
+
     function getAudioCtx() {
       if (state.muted) return null;
       if (!audioCtx) {
@@ -292,7 +483,8 @@
       return audioCtx;
     }
 
-    function playSynth(freq, type = "square", duration = 0.09, gainVal = 0.05) {
+    function playSynth(freq, type = "square", duration = 0.08, gainVal = 0.045) {
+      if (!freq || freq <= 0) return;
       const ctxAudio = getAudioCtx();
       if (!ctxAudio) return;
       const now = ctxAudio.currentTime;
@@ -308,14 +500,41 @@
       osc.stop(now + duration);
     }
 
-    function setSlot(newSlot) {
-      state.slot = ((newSlot % 4) + 4) % 4;
-      padButtons.forEach((btn, idx) => {
-        btn.classList.toggle("active", idx === state.slot);
-      });
-      if (state.running) {
-        playSynth(330 + state.slot * 65, "triangle", 0.045, 0.035);
+    function updateRadioLabel() {
+      radioStationEl.textContent = RADIO_STATIONS[state.stationIdx].name;
+    }
+
+    function tickRadio() {
+      clearTimeout(radioTimer);
+      const station = RADIO_STATIONS[state.stationIdx];
+      if (!state.muted && audioCtx && audioCtx.state === "running") {
+        const idx = state.radioStep % station.lead.length;
+        const leadNote = station.lead[idx];
+        const bassNote = station.bass[idx];
+        if (leadNote > 0) {
+          playSynth(leadNote, station.wave, (station.tempoMs / 1000) * 0.75, 0.016);
+        }
+        if (bassNote > 0) {
+          playSynth(bassNote, "triangle", (station.tempoMs / 1000) * 0.85, 0.022);
+        }
       }
+      state.radioStep += 1;
+      // Каждые 32 шага (~5–6 сек) радио автоматически меняет волну на следующую
+      if (state.radioStep >= 32) {
+        state.radioStep = 0;
+        state.stationIdx = (state.stationIdx + 1) % RADIO_STATIONS.length;
+        updateRadioLabel();
+      }
+      radioTimer = setTimeout(tickRadio, RADIO_STATIONS[state.stationIdx].tempoMs);
+    }
+
+    function nextRadioStation() {
+      state.stationIdx = (state.stationIdx + 1) % RADIO_STATIONS.length;
+      state.radioStep = 0;
+      updateRadioLabel();
+      getAudioCtx();
+      tickRadio();
+      showBannerText(RADIO_STATIONS[state.stationIdx].name, "#fee440");
     }
 
     function getComboMultiplier() {
@@ -323,21 +542,89 @@
     }
 
     function updateHud() {
+      coinsEl.textContent = coins;
       scoreEl.textContent = state.score;
       comboEl.textContent = getComboMultiplier();
       livesEl.textContent = "♥".repeat(Math.max(0, state.lives)) + "♡".repeat(Math.max(0, 3 - state.lives));
-      if (state.score > bestScore) {
-        bestScore = state.score;
-        bestEl.textContent = bestScore;
-        localStorage.setItem("drop_catch_90s_best", String(bestScore));
-      }
     }
 
     function showBannerText(text, color = "#00f5d4") {
       state.fxText = { text, color, ttl: 42 };
     }
 
+    function setSlot(newSlot) {
+      state.slot = ((newSlot % 4) + 4) % 4;
+      padButtons.forEach((btn, idx) => {
+        btn.classList.toggle("active", idx === state.slot);
+      });
+      if (state.running) {
+        playSynth(330 + state.slot * 65, "triangle", 0.045, 0.03);
+      }
+    }
+
+    function openPromoModal() {
+      promoStatus.textContent = "";
+      promoStatus.className = "modal-status";
+      promoInput.value = "";
+      promoModal.classList.add("open");
+      setTimeout(() => promoInput.focus(), 40);
+    }
+
+    function closePromoModal() {
+      promoModal.classList.remove("open");
+    }
+
+    function applyPromoCode() {
+      const code = promoInput.value.trim().toUpperCase();
+      if (!code) {
+        promoStatus.textContent = "Введите промокод.";
+        promoStatus.className = "modal-status status-err";
+        return;
+      }
+      if (usedPromos.has(code)) {
+        promoStatus.textContent = "Этот промокод уже активирован.";
+        promoStatus.className = "modal-status status-err";
+        playSynth(180, "sawtooth", 0.12, 0.04);
+        return;
+      }
+      const bonus = PROMO_CODES[code];
+      if (!bonus) {
+        promoStatus.textContent = "Неверный промокод. Попробуйте 90SSTART или DROP2026.";
+        promoStatus.className = "modal-status status-err";
+        playSynth(180, "sawtooth", 0.12, 0.04);
+        return;
+      }
+
+      usedPromos.add(code);
+      coins += bonus;
+      updateHud();
+      promoStatus.textContent = `Начислено +${bonus} койнов! Баланс: ${coins} 🪙`;
+      promoStatus.className = "modal-status status-ok";
+      playSynth(587.33, "square", 0.09, 0.045);
+      playSynth(880, "square", 0.12, 0.045);
+    }
+
+    function resetDemoBalance() {
+      coins = DEMO_START_COINS;
+      usedPromos.clear();
+      updateHud();
+      showBannerText("ДЕМО-СЧЁТ: 500 🪙", "#fee440");
+      playSynth(523.25, "triangle", 0.1, 0.045);
+    }
+
     function startGame() {
+      if (state.running) return;
+      if (coins < selectedBet) {
+        showBannerText("МАЛО КОЙНОВ! ВВЕДИ ПРОМОКОД", "#ff5c8a");
+        openPromoModal();
+        return;
+      }
+
+      getAudioCtx();
+      tickRadio();
+
+      coins -= selectedBet;
+      state.bet = selectedBet;
       state.running = true;
       state.score = 0;
       state.caughtCount = 0;
@@ -350,23 +637,26 @@
       gameOverOverlay.classList.add("hidden");
       setSlot(0);
       updateHud();
-      playSynth(523.25, "square", 0.1, 0.05);
-      playSynth(659.25, "square", 0.12, 0.05);
+      playSynth(523.25, "square", 0.1, 0.045);
+      playSynth(659.25, "square", 0.12, 0.045);
     }
 
-    function endGame() {
+    function finishGame() {
       state.running = false;
-      overStats.textContent = `Очки: ${state.score} • Поймано: ${state.caughtCount} • Рекорд: ${bestScore}`;
+      const coinReward = Math.round(state.score * 0.5);
+      coins += coinReward;
+      updateHud();
+      overStats.textContent = `Очки: ${state.score} • Ставка: ${state.bet} 🪙 • Награда: +${coinReward} 🪙`;
       gameOverOverlay.classList.remove("hidden");
-      playSynth(196, "sawtooth", 0.25, 0.06);
+      playSynth(coinReward >= state.bet ? 784 : 196, "sawtooth", 0.22, 0.05);
     }
 
     function pickItemType() {
       const r = Math.random();
-      if (r < 0.48) return ITEM_TYPES[0]; // 📦 дроп
-      if (r < 0.68) return ITEM_TYPES[1]; // ⚡ капсула
-      if (r < 0.86) return ITEM_TYPES[2]; // 🧪 хрупкая колба
-      return ITEM_TYPES[3];                 // 💣 спам-бомба
+      if (r < 0.48) return ITEM_TYPES[0];
+      if (r < 0.68) return ITEM_TYPES[1];
+      if (r < 0.86) return ITEM_TYPES[2];
+      return ITEM_TYPES[3];
     }
 
     function spawnItem() {
@@ -404,10 +694,10 @@
               state.lives -= 1;
               state.caughtCount = 0;
               showBannerText("БОМБА! -1 ♥", "#ff2a85");
-              playSynth(140, "sawtooth", 0.18, 0.06);
+              playSynth(140, "sawtooth", 0.16, 0.05);
               updateHud();
               if (state.lives <= 0) {
-                endGame();
+                finishGame();
                 return;
               }
             }
@@ -417,22 +707,22 @@
             const gained = it.pts * mult;
             state.score += gained;
             showBannerText(`+${gained} (${it.emoji})`, "#00f5d4");
-            playSynth(580 + mult * 55, "square", 0.07, 0.045);
+            playSynth(580 + mult * 55, "square", 0.07, 0.04);
             updateHud();
           } else {
             state.caughtCount = 0;
             if (it.fragile) {
               state.lives -= 1;
               showBannerText("РАЗБИЛОСЬ! -1 ♥", "#fee440");
-              playSynth(175, "sawtooth", 0.16, 0.055);
+              playSynth(175, "sawtooth", 0.15, 0.05);
               updateHud();
               if (state.lives <= 0) {
-                endGame();
+                finishGame();
                 return;
               }
             } else {
               showBannerText("МИМО! КОМБО СБРОШЕН", "#94a3b8");
-              playSynth(240, "triangle", 0.08, 0.04);
+              playSynth(240, "triangle", 0.08, 0.035);
               updateHud();
             }
           }
@@ -448,7 +738,6 @@
     function drawBackground() {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Неоновая сетка 90-х
       ctx.strokeStyle = "rgba(0, 245, 212, 0.08)";
       ctx.lineWidth = 1;
       for (let x = 0; x <= canvas.width; x += 40) {
@@ -464,7 +753,6 @@
         ctx.stroke();
       }
 
-      // 4 направляющие полки/конвейера
       SLOTS.forEach((s) => {
         ctx.save();
         ctx.strokeStyle = state.slot === s.id ? "rgba(0, 245, 212, 0.85)" : "rgba(255, 42, 133, 0.45)";
@@ -474,7 +762,6 @@
         ctx.lineTo(s.endX, s.endY);
         ctx.stroke();
 
-        // Точка старта полки
         ctx.fillStyle = "#ff2a85";
         ctx.beginPath();
         ctx.arc(s.startX, s.startY, 7, 0, Math.PI * 2);
@@ -485,19 +772,14 @@
 
     function drawBasket() {
       const s = SLOTS[state.slot];
-      const bx = s.catchX;
-      const by = s.catchY;
-
       ctx.save();
-      ctx.translate(bx, by);
+      ctx.translate(s.catchX, s.catchY);
 
-      // Свечение активного слота
       ctx.fillStyle = "rgba(0, 245, 212, 0.16)";
       ctx.beginPath();
       ctx.arc(0, 0, 34, 0, Math.PI * 2);
       ctx.fill();
 
-      // Корзина-лоток
       ctx.fillStyle = "#1e1b4b";
       ctx.strokeStyle = "#00f5d4";
       ctx.lineWidth = 3;
@@ -510,7 +792,6 @@
       ctx.font = "800 11px system-ui, sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("CATCH", 0, 7);
-
       ctx.restore();
     }
 
@@ -547,12 +828,24 @@
       requestAnimationFrame(loop);
     }
 
-    // Управление кнопками, клавиатурой, тапами и свайпами
+    betChips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        selectedBet = Number(chip.dataset.bet);
+        betChips.forEach((c) => c.classList.toggle("active", c === chip));
+        playSynth(440, "triangle", 0.05, 0.03);
+      });
+    });
+
     padButtons.forEach((btn) => {
       btn.addEventListener("click", () => setSlot(Number(btn.dataset.slot)));
     });
 
     window.addEventListener("keydown", (e) => {
+      if (promoModal.classList.contains("open")) {
+        if (e.key === "Escape") closePromoModal();
+        if (e.key === "Enter") applyPromoCode();
+        return;
+      }
       const k = e.key.toLowerCase();
       if (k === "q" || e.key === "ArrowUp")    setSlot(state.slot >= 2 ? 2 : 0);
       if (k === "a" || e.key === "ArrowDown")  setSlot(state.slot >= 2 ? 3 : 1);
@@ -589,21 +882,38 @@
       const rect = stageWrap.getBoundingClientRect();
       const relX = (e.changedTouches[0].clientX - rect.left) / rect.width;
       const relY = (e.changedTouches[0].clientY - rect.top) / rect.height;
-      const isRight = relX >= 0.5;
-      const isBottom = relY >= 0.5;
-      setSlot((isRight ? 2 : 0) + (isBottom ? 1 : 0));
+      setSlot((relX >= 0.5 ? 2 : 0) + (relY >= 0.5 ? 1 : 0));
     }, { passive: true });
+
+    radioBtn.addEventListener("click", nextRadioStation);
 
     soundBtn.addEventListener("click", () => {
       state.muted = !state.muted;
       soundBtn.textContent = state.muted ? "🔇 Mute" : "🔊 90s";
+      if (!state.muted) {
+        getAudioCtx();
+        tickRadio();
+      }
     });
 
+    document.getElementById("promoBtn").addEventListener("click", openPromoModal);
+    document.getElementById("promoCancelBtn").addEventListener("click", closePromoModal);
+    document.getElementById("promoApplyBtn").addEventListener("click", applyPromoCode);
+    promoModal.addEventListener("click", (e) => {
+      if (e.target === promoModal) closePromoModal();
+    });
+
+    document.getElementById("resetDemoBtn").addEventListener("click", resetDemoBalance);
     document.getElementById("startBtn").addEventListener("click", startGame);
-    document.getElementById("restartBtn").addEventListener("click", startGame);
-    document.getElementById("playAgainBtn").addEventListener("click", startGame);
+    document.getElementById("playAgainBtn").addEventListener("click", () => {
+      gameOverOverlay.classList.add("hidden");
+      startOverlay.classList.remove("hidden");
+    });
 
     setSlot(0);
+    updateHud();
+    updateRadioLabel();
+    tickRadio();
     loop();
   </script>
 </body>
